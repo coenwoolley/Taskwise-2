@@ -1,0 +1,16 @@
+{
+  "name": "taskwise",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @taskwise/web",
+    "build": "npm run build -w @taskwise/web",
+    "start": "npm run start -w @taskwise/web",
+    "lint": "npm run lint -w @taskwise/web",
+    "db:push": "npm run db:push -w @taskwise/web",
+    "db:seed": "npm run db:seed -w @taskwise/web"
+  }
+}

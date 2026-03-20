@@ -1,0 +1,137 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Taskwise</title>
+    <style>
+      :root {
+        color-scheme: light;
+      }
+      body {
+        margin: 0;
+        font: 13px/1.4 ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+        width: 360px;
+      }
+      .wrap {
+        padding: 12px 12px 14px;
+      }
+      h1 {
+        font-size: 14px;
+        margin: 0 0 8px;
+      }
+      .card {
+        border: 1px solid #e6e6e6;
+        border-radius: 12px;
+        padding: 10px;
+        background: #fff;
+        margin-bottom: 10px;
+      }
+      .muted {
+        color: #666;
+        font-size: 12px;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 8px;
+        margin-top: 8px;
+      }
+      label {
+        display: grid;
+        gap: 4px;
+        font-size: 12px;
+      }
+      input, textarea, select {
+        border: 1px solid #ddd;
+        border-radius: 10px;
+        padding: 8px 10px;
+        font: inherit;
+      }
+      textarea { min-height: 96px; resize: vertical; }
+      .btns { display: flex; gap: 8px; margin-top: 10px; }
+      button {
+        appearance: none;
+        border: 1px solid #ddd;
+        background: #f7f7f7;
+        border-radius: 12px;
+        padding: 8px 10px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button.primary {
+        border-color: #166ae5;
+        background: #166ae5;
+        color: white;
+      }
+      button:disabled { opacity: 0.6; cursor: not-allowed; }
+      .error { color: #b00020; font-size: 12px; margin-top: 6px; }
+      .ok { color: #0a7a2f; font-size: 12px; margin-top: 6px; }
+      .tiny { font-size: 11px; color: #777; }
+      .pill {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: #f1f5ff;
+        border: 1px solid #dbe7ff;
+        color: #1b4fd6;
+        font-size: 11px;
+        font-weight: 700;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <h1>Taskwise <span class="pill">dev</span></h1>
+
+      <div class="card" id="consentCard">
+        <div style="font-weight: 700; margin-bottom: 6px;">Consent required</div>
+        <div class="muted">
+          Before capturing any transcript, you must inform participants and obtain consent per your policy and local laws.
+          This extension stores the transcript in Taskwise (v1).
+        </div>
+        <div class="row">
+          <label>
+            <span>Host email (Taskwise boss account)</span>
+            <input id="hostEmail" placeholder="boss@company.com" />
+          </label>
+          <label>
+            <span>Participants (one per line: Name:email)</span>
+            <textarea id="participants" placeholder="Priya:priya@company.com&#10;Alex:alex@company.com"></textarea>
+          </label>
+          <label>
+            <span>Platform</span>
+            <select id="platform">
+              <option value="google_meet">Google Meet</option>
+              <option value="zoom">Zoom</option>
+              <option value="other">Other</option>
+            </select>
+          </label>
+          <label>
+            <span>Taskwise base URL</span>
+            <input id="baseUrl" value="http://localhost:3000" />
+          </label>
+          <label>
+            <span>Dev agent key</span>
+            <input id="agentKey" value="dev-agent-key" />
+          </label>
+        </div>
+        <div class="btns">
+          <button class="primary" id="startBtn">Start listening</button>
+          <button id="stopBtn" disabled>Submit &amp; stop</button>
+        </div>
+        <div id="msg" class="tiny" style="margin-top: 8px;"></div>
+        <div id="err" class="error" style="display:none;"></div>
+      </div>
+
+      <div class="card">
+        <div style="font-weight: 700; margin-bottom: 6px;">After the meeting</div>
+        <div class="muted">
+          Go to your Taskwise dashboard → Meetings to review, edit, and send the emails.
+        </div>
+      </div>
+    </div>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>
+

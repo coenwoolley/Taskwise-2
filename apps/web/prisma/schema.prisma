@@ -1,0 +1,224 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AppRole {
+  member
+  boss
+}
+
+enum TodoStatus {
+  pending
+  in_progress
+  done
+}
+
+enum TeamMembershipRole {
+  member
+  manager
+  owner
+}
+
+enum TeamMembershipStatus {
+  invited
+  active
+  removed
+}
+
+enum OutboundMessageStatus {
+  queued
+  sent
+  failed
+}
+
+model User {
+  id         String   @id @default(cuid())
+  authUserId String   @unique // Supabase auth.users.id (UUID as string)
+  email      String   @unique
+  name       String
+  avatarUrl  String?
+
+  // App-level role (authorization inside your product)
+  role       AppRole  @default(member)
+
+  // Temporary: keep single-team fields during migration; long-term we move to membership table.
+  teamId     String?
+  team       Team?    @relation("TeamMembers", fields: [teamId], references: [id])
+  managedTeam Team?   @relation("TeamBoss")
+
+  todos      Todo[]
+  meetingsCreated Meeting[] @relation("MeetingsCreated")
+  memberships TeamMembership[]
+  agentInstallations AgentInstallation[] @relation("AgentInstalledBy")
+  notifications Notification[]
+  createdAt  DateTime @default(now())
+}
+
+model Team {
+  id         String   @id @default(cuid())
+  name       String
+  inviteCode String   @unique
+  bossId     String   @unique
+  boss       User     @relation("TeamBoss", fields: [bossId], references: [id])
+  members    User[]   @relation("TeamMembers")
+  memberships TeamMembership[]
+  agentInstallations AgentInstallation[]
+  notifications Notification[]
+}
+
+model Todo {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  status      TodoStatus @default(pending)
+  dueDate     DateTime?
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  meetingActionItems MeetingActionItem[] @relation("TodoCreatedByAgent")
+  followups   TodoFollowUp[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Meeting {
+  id            String   @id @default(cuid())
+  platform      String?  // "zoom" | "google_meet" | ...
+  meetingUrl    String?
+  title         String?
+  hostEmail     String?
+  transcript    String
+  consentedAt   DateTime?
+  startedAt     DateTime?
+  endedAt       DateTime?
+  createdById   String?
+  createdBy     User?    @relation("MeetingsCreated", fields: [createdById], references: [id], onDelete: SetNull)
+  participants  MeetingParticipant[]
+  actionItems   MeetingActionItem[]
+  createdAt     DateTime @default(now())
+}
+
+model MeetingParticipant {
+  id        String   @id @default(cuid())
+  meetingId String
+  meeting   Meeting  @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  name      String
+  email     String
+  createdAt DateTime @default(now())
+
+  @@unique([meetingId, email])
+}
+
+model MeetingActionItem {
+  id            String   @id @default(cuid())
+  meetingId     String
+  meeting       Meeting  @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+
+  title         String
+  description   String?
+  evidence      String
+  priority      String?  // low | medium | high
+  dueDate       DateTime?
+
+  assigneeName  String?
+  assigneeEmail String?
+
+  createdTodoId String?
+  createdTodo   Todo?    @relation("TodoCreatedByAgent", fields: [createdTodoId], references: [id], onDelete: SetNull)
+
+  emails        MeetingActionItemEmail[]
+  createdAt     DateTime @default(now())
+}
+
+model MeetingActionItemEmail {
+  id            String   @id @default(cuid())
+  actionItemId  String
+  actionItem    MeetingActionItem @relation(fields: [actionItemId], references: [id], onDelete: Cascade)
+  toEmail       String
+  subject       String
+  body          String
+  status        OutboundMessageStatus   @default(queued)
+  sentAt        DateTime?
+  createdAt     DateTime @default(now())
+}
+
+model TeamMembership {
+  id        String @id @default(cuid())
+  teamId    String
+  team      Team   @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      TeamMembershipRole @default(member)
+  status    TeamMembershipStatus @default(active)
+  createdAt DateTime @default(now())
+
+  @@unique([teamId, userId])
+  @@index([userId])
+  @@index([teamId])
+}
+
+model Notification {
+  id        String @id @default(cuid())
+  teamId    String?
+  team      Team?  @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  userId    String
+  user      User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  title     String
+  body      String?
+  url       String?
+  readAt    DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([userId, readAt])
+  @@index([teamId, createdAt])
+}
+
+model OutboundMessage {
+  id          String @id @default(cuid())
+  channel     String // email | slack | in_app | ...
+  to          String
+  subject     String?
+  body        String
+  status      OutboundMessageStatus @default(queued)
+  lastError   String?
+  sentAt      DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([status, createdAt])
+}
+
+model TodoFollowUp {
+  id          String @id @default(cuid())
+  todoId      String
+  todo        Todo   @relation(fields: [todoId], references: [id], onDelete: Cascade)
+  nextRunAt   DateTime
+  state       String @default("scheduled") // scheduled | paused | completed
+  attempts    Int    @default(0)
+  lastRunAt   DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([nextRunAt, state])
+  @@index([todoId])
+}
+
+model AgentInstallation {
+  id            String @id @default(cuid())
+  teamId        String?
+  team          Team?  @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  installedById String
+  installedBy   User   @relation("AgentInstalledBy", fields: [installedById], references: [id], onDelete: Cascade)
+  platform      String // chrome
+  version       String?
+  lastSeenAt    DateTime?
+  createdAt     DateTime @default(now())
+
+  @@index([installedById])
+  @@index([teamId])
+}

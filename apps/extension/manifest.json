@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "Taskwise Meeting Assistant (Dev)",
+  "version": "0.0.1",
+  "description": "Captures meeting audio/transcript, extracts action items, and syncs to Taskwise.",
+  "action": {
+    "default_title": "Taskwise",
+    "default_popup": "popup.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://meet.google.com/*"],
+      "js": ["meet-captions.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "permissions": [
+    "storage",
+    "activeTab",
+    "tabs"
+  ],
+  "host_permissions": [
+    "http://localhost:*/*"
+  ]
+}
+

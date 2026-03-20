@@ -1,0 +1,7 @@
+{
+  "crons": [
+    { "path": "/api/cron/followups", "schedule": "*/10 * * * *" },
+    { "path": "/api/cron/send-outbound", "schedule": "*/2 * * * *" }
+  ]
+}
+

@@ -1,0 +1,25 @@
+# Dependencies
+node_modules
+
+# Next.js
+.next
+out
+
+# Env / secrets (never commit)
+.env
+.env.local
+.env*.local
+apps/web/.env
+apps/web/.env.local
+
+# OS / editor
+.DS_Store
+
+# Debug / logs
+npm-debug.log*
+
+# Large local backups
+taskwise-backup-*.zip
+
+# Local SQLite (dev only)
+*.db
